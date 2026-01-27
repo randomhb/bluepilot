@@ -28,6 +28,8 @@ class BluePilotLayout(Widget):
       ("BPPortalEnabled", self._enable_web_routes),
       ("send_hands_free_cluster_msg", self._show_hands_free_ui),
       ("FordPrefShowRadarLeadOverlay", self._show_ford_radar_overlay),
+      ("FordPrefHybridBatteryStatus", self._show_hybrid_battery_status),
+      ("FordPrefHybridPowerFlow", self._show_hybrid_power_flow),
       ("enable_human_turn_detection", self._enable_human_turn_detection),
       ("enable_lane_positioning", self._enable_lane_positioning),
       ("enable_lane_full_mode", self._enable_lane_full_mode),
@@ -76,6 +78,23 @@ class BluePilotLayout(Widget):
       icon="speed_limit.png"
     )
 
+    # Hybrid battery status toggle
+    self._show_hybrid_battery_status = toggle_item(
+      lambda: tr("Show Hybrid/EV Battery Status"),
+      lambda: tr("Display hybrid battery gauge with SOC, voltage, and amps."),
+      initial_state=self._params.get_bool("FordPrefHybridBatteryStatus"),
+      callback=lambda state: self._toggle_callback(state, "FordPrefHybridBatteryStatus"),
+      icon="warning.png"
+    )
+
+    # Hybrid power flow toggle
+    self._show_hybrid_power_flow = toggle_item(
+      lambda: tr("Show Hybrid/EV Power Flow"),
+      lambda: tr("Display power flow gauge showing throttle demand and regenerative braking."),
+      initial_state=self._params.get_bool("FordPrefHybridPowerFlow"),
+      callback=lambda state: self._toggle_callback(state, "FordPrefHybridPowerFlow"),
+      icon="warning.png"
+    )
 
     # Human turn detection toggle
     self._enable_human_turn_detection = toggle_item(
@@ -199,6 +218,8 @@ class BluePilotLayout(Widget):
       self._show_web_routes_qr,
       self._show_hands_free_ui,
       self._show_ford_radar_overlay,
+      self._show_hybrid_battery_status,
+      self._show_hybrid_power_flow,
       self._enable_human_turn_detection,
       self._lane_change_factor_high,
       self._enable_lane_positioning,

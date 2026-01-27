@@ -8,6 +8,8 @@ from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
 from openpilot.selfdrive.ui.mici.onroad.torque_bar import TorqueBar
+from openpilot.selfdrive.ui.onroad.hybrid_battery_gauge import HybridBatteryGauge
+from openpilot.selfdrive.ui.onroad.powerflow_gauge import PowerflowGauge
 
 # Constants
 SET_SPEED_NA = 255
@@ -68,12 +70,15 @@ class HudRenderer(Widget):
     self.speed: float = 0.0
     self.v_ego_cluster_seen: bool = False
     self._torque_bar = TorqueBar(radius=3300, line_height_min=24, line_height_max=76)
+    self.speed_right = 0
+    self._powerflow_gauge = PowerflowGauge()
 
     self._font_semi_bold: rl.Font = gui_app.font(FontWeight.SEMI_BOLD)
     self._font_bold: rl.Font = gui_app.font(FontWeight.BOLD)
     self._font_medium: rl.Font = gui_app.font(FontWeight.MEDIUM)
 
     self._exp_button: ExpButton = ExpButton(UI_CONFIG.button_size, UI_CONFIG.wheel_icon_size)
+    self._battery_gauge = HybridBatteryGauge()
 
   def _update_state(self) -> None:
     """Update HUD state based on car state and controls state."""
@@ -103,6 +108,7 @@ class HudRenderer(Widget):
     speed_conversion = CV.MS_TO_KPH if ui_state.is_metric else CV.MS_TO_MPH
     self.speed = max(0.0, v_ego * speed_conversion)
     self._torque_bar._update_state()
+    self._powerflow_gauge._update_state()
 
   def _render(self, rect: rl.Rectangle) -> None:
     """Render HUD elements to the screen."""
@@ -116,6 +122,9 @@ class HudRenderer(Widget):
       COLORS.HEADER_GRADIENT_END,
     )
 
+    # Render powerflow gauge above torque bar
+    self._powerflow_gauge.render(rect)
+    
     if ui_state.sm['controlsState'].lateralControlState.which() != 'angleState' or ui_state.sm.updated["controllerStateBP"]:
       self._torque_bar.render(rect)
 
@@ -174,11 +183,15 @@ class HudRenderer(Widget):
       set_speed_color,
     )
 
+  def get_speed_right(self) -> int:
+    return self.speed_right
+
   def _draw_current_speed(self, rect: rl.Rectangle) -> None:
     """Draw the current vehicle speed and unit."""
     speed_text = str(round(self.speed))
     speed_text_size = measure_text_cached(self._font_bold, speed_text, FONT_SIZES.current_speed)
     speed_pos = rl.Vector2(rect.x + rect.width / 2 - speed_text_size.x / 2, 180 - speed_text_size.y / 2)
+    self.speed_right = speed_pos.x + speed_text_size.x
     rl.draw_text_ex(self._font_bold, speed_text, speed_pos, FONT_SIZES.current_speed, 0, COLORS.WHITE)
 
     unit_text = tr("km/h") if ui_state.is_metric else tr("mph")
